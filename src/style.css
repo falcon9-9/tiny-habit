@@ -1,0 +1,278 @@
+/* ================= 主题（SPEC §5.1） ================= */
+[data-theme="moss"] {
+  --bg-top: #F7F6F1; --bg-bottom: #EDECE3;
+  --text: #1F221F; --text-2: #6E736E; --text-3: #A9AEA8;
+  --accent: #6F8F72; --accent-deep: #48664E; --today: #3E5A44;
+  --hairline: rgba(60,67,60,0.10);
+}
+[data-theme="ink"] {
+  --bg-top: #121212; --bg-bottom: #0A0A0B;
+  --text: #F4F1EA; --text-2: #9D988C; --text-3: #57534A;
+  --accent: #D9A05B; --accent-deep: #E8BC85; --today: #F0CD9C;
+  --hairline: rgba(120,110,90,0.22);
+}
+[data-theme="dusk"] {
+  --bg-top: #191627; --bg-bottom: #0E0C18;
+  --text: #F1EDF7; --text-2: #9A93AF; --text-3: #554F6B;
+  --accent: #E88C7D; --accent-deep: #F2AFA2; --today: #F7C4BA;
+  --hairline: rgba(150,140,180,0.20);
+}
+[data-theme="lake"] {
+  --bg-top: #F2F5F6; --bg-bottom: #E6EDEE;
+  --text: #16292E; --text-2: #5F757B; --text-3: #9FB1B5;
+  --accent: #3E7C8A; --accent-deep: #2A5B67; --today: #1E4650;
+  --hairline: rgba(40,70,80,0.10);
+}
+
+* { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+html, body { height:100%; }
+body {
+  font-family:-apple-system,"SF Pro Display","PingFang SC","Helvetica Neue",sans-serif;
+  -webkit-font-smoothing:antialiased;
+  overscroll-behavior:none;
+  background:#000;
+}
+
+#app {
+  position:fixed; inset:0;
+  margin:0 auto; max-width:520px;
+  background:linear-gradient(180deg, var(--bg-top), var(--bg-bottom));
+  overflow:hidden;
+  user-select:none; -webkit-user-select:none;
+  touch-action:none;
+  transition:background 0.6s;
+}
+
+/* ============ 月历角标 ============ */
+/* 月历在文字下层（z-index 低于 .sky）：与配方长文本重合时，文字盖过月历 */
+.topbar {
+  position:absolute; top:calc(env(safe-area-inset-top, 0px) + 18px); left:36px; right:28px; z-index:1;
+  display:flex; justify-content:flex-end;
+  opacity:0; transition:opacity 1.2s ease 0.6s;
+  pointer-events:none;
+}
+.topbar.show { opacity:1; }
+.cal { text-align:right; }
+.cal .month-lbl {
+  font-size:10px; font-weight:600; letter-spacing:0.24em;
+  color:var(--text-3); margin-bottom:10px; padding-right:4px; opacity:0.75;
+}
+.cal .grid {
+  display:grid; grid-template-columns:repeat(7,16px); gap:7px 6px;
+  justify-content:end; position:relative;
+}
+.cal .week-ring {
+  position:absolute; left:-9px; right:-9px; height:26px;
+  border:1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  border-radius:13px; pointer-events:none;
+}
+.cal .cell {
+  width:16px; height:16px; display:flex; align-items:center; justify-content:center;
+  font-size:9px; font-weight:600; font-variant-numeric:tabular-nums;
+  border-radius:50%; color:var(--text-3);
+}
+.cal .row-off { opacity:0.13; }
+.cal .cell.blank-c { visibility:hidden; }
+.cal .cell.done { background:var(--accent); color:var(--bg-top); }
+.cal .cell.done:not(.row-off) { background:var(--accent-deep); }
+.cal .cell.miss { color:var(--text-2); }
+.cal .cell.future { color:var(--text-2); opacity:0.6; }
+.cal .cell.future.row-off { opacity:0.13; }
+.cal .cell.today { background:var(--today); color:var(--bg-top); font-weight:800; }
+.cal .cell.today.done { background:var(--accent-deep); }
+
+/* ============ 天空 ============ */
+.sky {
+  position:absolute; top:0; left:0; right:0; z-index:2;
+  padding:calc(env(safe-area-inset-top, 0px) + 96px) 36px 0;
+  pointer-events:none;
+}
+.kicker {
+  font-size:13px; font-weight:500; color:var(--text-2);
+  letter-spacing:0.14em; line-height:1.9;
+  margin-bottom:34px; transition:opacity 0.6s;
+}
+.kicker.hidden { opacity:0; }
+.p-word {
+  display:block; font-size:14px; font-weight:500; color:var(--text-3);
+  letter-spacing:0.32em;
+}
+.p-word:first-of-type { display:flex; align-items:center; }
+.settings-ico {
+  appearance:none; border:none; background:transparent; cursor:pointer;
+  /* margin-left:10px; */
+  padding:6px;               /* 扩大触区 */
+  display:inline-flex; align-items:center;
+  color:var(--text-3); opacity:0.55;
+  pointer-events:auto;
+  transition:opacity 0.2s, transform 0.2s;
+}
+.settings-ico:active { transform:scale(0.88) rotate(-15deg); opacity:0.9; }
+.c-line {
+  display:block;
+  font-family:"Songti SC","Noto Serif SC","STSong",serif;
+  font-size:42px; font-weight:900; color:var(--text);
+  letter-spacing:0.01em; line-height:1.4;
+  margin:6px 0 22px;
+}
+.c-line.fit-34 { font-size:34px; }
+.c-line.fit-28 { font-size:28px; }
+
+.blank {
+  display:inline; position:relative;
+  border-bottom:2px solid var(--hairline);
+  -webkit-box-decoration-break:clone; box-decoration-break:clone;
+  cursor:text; pointer-events:auto;
+  transition:border-color 0.5s;
+}
+.blank.filled { border-bottom-color:color-mix(in srgb, var(--accent) 55%, transparent); }
+.blank .ghost {
+  color:var(--text-3);
+  transition:opacity 0.7s ease, filter 0.7s ease;
+  white-space:normal; overflow-wrap:anywhere;
+  outline:none; caret-color:var(--accent);
+}
+.blank .ghost.fading { opacity:0; filter:blur(5px); }
+.blank.filled .ghost, .blank.editing .ghost { color:var(--text); }
+.planted .blank { border-bottom-color:transparent; pointer-events:none; }
+.planted .kicker { display:none; }
+
+.tiny-nudge {
+  font-size:13px; color:var(--accent-deep); letter-spacing:0.06em;
+  opacity:0; transform:translateY(4px);
+  transition:opacity 0.4s, transform 0.4s;
+  min-height:20px;
+}
+.tiny-nudge.show { opacity:1; transform:none; }
+
+.ghost-caption {
+  position:absolute; bottom:118px; left:0; right:0; text-align:center; z-index:2;
+  font-size:12px; font-weight:500; letter-spacing:0.28em; text-indent:0.28em;
+  color:var(--text-3); pointer-events:none;
+  transition:opacity 0.8s;
+}
+.ghost-caption.hidden { opacity:0; }
+
+/* ============ 大地 ============ */
+canvas#land, canvas#veil {
+  position:absolute; inset:0; width:100%; height:100%; display:block;
+}
+canvas#land { z-index:1; }
+canvas#veil { z-index:3; pointer-events:none; }
+
+.press-hint {
+  position:absolute; bottom:calc(env(safe-area-inset-bottom, 0px) + 32px);
+  left:0; right:0; text-align:center; z-index:2;
+  font-size:13px; font-weight:500; color:var(--text-3); pointer-events:none;
+  opacity:0; transition:opacity 0.7s;
+}
+.press-hint.show { opacity:1; }
+.press-hint .ring {
+  display:block; width:30px; height:30px; margin:0 auto 10px; border-radius:50%;
+  border:1.5px solid var(--text-3); opacity:0.5;
+  animation:breathe 2.8s ease-in-out infinite;
+}
+@keyframes breathe { 0%,100%{transform:scale(1);opacity:0.35} 50%{transform:scale(1.15);opacity:0.6} }
+
+/* ============ 庆祝：雾起字显（起慢散快） ============ */
+.shine {
+  position:absolute; inset:0; z-index:5;
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  pointer-events:none; opacity:0;
+  transition:opacity 0.5s ease;
+  background:radial-gradient(ellipse 100% 80% at 50% 46%,
+    var(--bg-top) 0%,
+    color-mix(in srgb, var(--bg-top) 96%, transparent) 45%,
+    color-mix(in srgb, var(--bg-top) 78%, transparent) 100%);
+  backdrop-filter:blur(26px) saturate(1.1);
+  -webkit-backdrop-filter:blur(26px) saturate(1.1);
+}
+.shine.show { opacity:1; transition:opacity 1.1s ease; }
+.shine .word {
+  font-family:"Songti SC","Noto Serif SC",serif;
+  font-size:56px; font-weight:900; letter-spacing:0.06em; color:var(--text);
+  opacity:0; transform:translateY(18px) scale(0.92); filter:blur(6px);
+  transition:opacity 0.8s ease 0.45s,
+             transform 1.1s cubic-bezier(0.22,1.2,0.36,1) 0.45s,
+             filter 0.9s ease 0.45s;
+}
+.shine.show .word { opacity:1; transform:none; filter:blur(0); }
+.shine .rule {
+  width:0; height:1px; background:var(--accent); margin:22px 0 18px; opacity:0.7;
+  transition:width 0.8s cubic-bezier(0.4,0,0.2,1) 1.05s;
+}
+.shine.show .rule { width:56px; }
+.shine .sub {
+  font-size:13px; font-weight:500; letter-spacing:0.42em; text-indent:0.42em;
+  color:var(--text-2);
+  opacity:0; transform:translateY(8px); filter:blur(4px);
+  transition:opacity 0.8s ease 1.25s, transform 0.8s ease 1.25s, filter 0.8s ease 1.25s;
+}
+.shine.show .sub { opacity:1; transform:none; filter:blur(0); }
+.shine .day-mark {
+  position:absolute; bottom:64px; left:0; right:0; text-align:center;
+  font-size:12px; font-weight:600; letter-spacing:0.2em; text-indent:0.2em;
+  color:var(--accent-deep);
+  opacity:0; transition:opacity 0.7s ease 1.6s;
+}
+.shine.show .day-mark { opacity:0.9; }
+
+/* ============ 设置 ============ */
+.settings {
+  position:absolute; inset:0; z-index:10;
+  display:none; align-items:flex-end;
+  background:color-mix(in srgb, var(--bg-bottom) 55%, transparent);
+  backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px);
+}
+.settings.show { display:flex; }
+.settings-card {
+  width:100%;
+  background:var(--bg-top);
+  border-radius:24px 24px 0 0;
+  padding:32px 32px calc(env(safe-area-inset-bottom, 0px) + 32px);
+  box-shadow:0 -10px 40px rgba(0,0,0,0.15);
+}
+.settings-title {
+  font-size:12px; font-weight:600; letter-spacing:0.2em;
+  color:var(--text-3); margin-bottom:14px;
+}
+.themes { display:flex; gap:14px; }
+.themes button {
+  appearance:none; border:none; cursor:pointer;
+  width:40px; height:40px; border-radius:50%;
+  box-shadow:0 0 0 1px var(--hairline);
+  transition:transform 0.2s;
+}
+.themes button:active { transform:scale(0.9); }
+.themes button.on { box-shadow:0 0 0 2px var(--bg-top), 0 0 0 4px var(--accent); }
+.danger-btn {
+  appearance:none; border:none; cursor:pointer;
+  width:100%; padding:14px; border-radius:14px;
+  background:color-mix(in srgb, var(--text-3) 12%, transparent);
+  color:var(--text-2); font-size:14px; font-weight:500; font-family:inherit;
+}
+.close-btn {
+  appearance:none; border:none; cursor:pointer;
+  width:100%; padding:14px; margin-top:10px;
+  background:transparent; color:var(--text-3);
+  font-size:14px; font-weight:500; font-family:inherit;
+}
+.debug-row { display:flex; gap:10px; }
+.debug-input {
+  flex:1; appearance:none; border:1px solid var(--hairline); border-radius:12px;
+  padding:10px 12px; font-size:14px; font-family:inherit;
+  background:transparent; color:var(--text);
+}
+.debug-clear {
+  appearance:none; border:none; cursor:pointer;
+  padding:10px 14px; border-radius:12px;
+  background:color-mix(in srgb, var(--text-3) 12%, transparent);
+  color:var(--text-2); font-size:13px; font-weight:500; font-family:inherit;
+  white-space:nowrap;
+}
+.debug-badge {
+  position:absolute; top:calc(env(safe-area-inset-top, 0px) + 4px);
+  left:0; right:0; text-align:center; z-index:11;
+  font-size:10px; font-weight:600; letter-spacing:0.1em;
+  color:var(--accent-deep); opacity:0.7; pointer-events:none;
+}
