@@ -1,6 +1,6 @@
 {
-  "name": "微习惯",
-  "short_name": "微习惯",
+  "name": "Trace",
+  "short_name": "Trace",
   "description": "小到不可能失败的习惯，和你同行。",
   "start_url": ".",
   "scope": ".",

@@ -151,7 +151,7 @@ function updateHint() {
   if (world.todayDone) {
     hint.classList.remove('show')
   } else {
-    hintText.textContent = '长按，走完。'
+    hintText.textContent = '长按，点亮今天。'
     hint.classList.add('show')
   }
 }
@@ -306,7 +306,7 @@ function completeToday() {
     buildCal($('cal-grid'), $('month-lbl'), days)
     updateHint()
     // 幕5：雾起字显（450ms 后，让尘光先飞一拍）
-    dayMark.textContent = `第 ${companion} 天`
+    dayMark.textContent = `Trace · Day ${companion}`
     setTimeout(() => {
       shine.classList.add('show')
       setTimeout(() => shine.classList.remove('show'), 3000)
