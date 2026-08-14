@@ -1,8 +1,6 @@
 /** 填空组件：contenteditable 内联编辑 + 灵感轮换 + 降档排版（SPEC §5.4 / v8 方案） */
 
-import { randomFrom } from './theme'
-
-const SERIF = '"Songti SC","Noto Serif SC","STSong",serif'
+const SERIF = '"Noto Serif SC","Songti SC","STSong",serif'
 const measCtx = document.createElement('canvas').getContext('2d')!
 
 /** 长文本降档：42 → 34 → 28（canvas 测宽） */
@@ -23,44 +21,30 @@ export function fitLine(lineEl: HTMLElement, text: string) {
 export interface BlankHandle {
   readonly committed: boolean
   readonly value: string
+  readonly editing: boolean
+  /** 更新未提交时展示的灵感文本 */
+  setPreview(text: string): void
+  /** 配对轮换时统一控制淡出状态 */
+  setFading(fading: boolean): void
   /** 直接设置为已提交的固定文本（已有习惯时） */
   setFixed(text: string): void
-  stop(): void
 }
 
 export function makeBlank(opts: {
   blankEl: HTMLElement
   ghostEl: HTMLElement
-  pool: string[]
+  initialText: string
   isLocked: () => boolean // 种下后锁定
-  onRotate?: () => void
-  onCommit: (value: string) => void
+  onCommit: (value: string | null) => void
 }): BlankHandle {
-  const { blankEl, ghostEl, pool, isLocked, onRotate, onCommit } = opts
+  const { blankEl, ghostEl, initialText, isLocked, onCommit } = opts
   const lineEl = blankEl.closest('.c-line') as HTMLElement
 
-  let current = pool[Math.floor(Math.random() * pool.length)]
+  let current = initialText
   let userValue: string | null = null
 
   ghostEl.textContent = current
   fitLine(lineEl, current)
-
-  function rotateTo(text: string) {
-    ghostEl.classList.add('fading')
-    setTimeout(() => {
-      current = text
-      ghostEl.textContent = text
-      fitLine(lineEl, text)
-      ghostEl.classList.remove('fading')
-      onRotate?.()
-    }, 700)
-  }
-
-  const timer = window.setInterval(() => {
-    if (userValue === null && !blankEl.classList.contains('editing') && !isLocked()) {
-      rotateTo(randomFrom(pool, current))
-    }
-  }, 3800)
 
   blankEl.addEventListener('click', () => {
     if (isLocked() || blankEl.classList.contains('editing')) return
@@ -92,24 +76,34 @@ export function makeBlank(opts: {
       ghostEl.textContent = v
       fitLine(lineEl, v)
       blankEl.classList.add('filled')
-      clearInterval(timer)
       onCommit(v)
     } else {
+      userValue = null
       ghostEl.textContent = current
       fitLine(lineEl, current)
+      blankEl.classList.remove('filled')
+      onCommit(null)
     }
   })
 
   return {
     get committed() { return userValue !== null },
     get value() { return userValue ?? current },
+    get editing() { return blankEl.classList.contains('editing') },
+    setPreview(text: string) {
+      if (userValue !== null || blankEl.classList.contains('editing') || isLocked()) return
+      current = text
+      ghostEl.textContent = text
+      fitLine(lineEl, text)
+    },
+    setFading(fading: boolean) {
+      ghostEl.classList.toggle('fading', fading)
+    },
     setFixed(text: string) {
       userValue = text
       ghostEl.textContent = text
       fitLine(lineEl, text)
       blankEl.classList.add('filled')
-      clearInterval(timer)
     },
-    stop() { clearInterval(timer) },
   }
 }

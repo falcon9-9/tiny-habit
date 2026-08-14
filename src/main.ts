@@ -1,12 +1,15 @@
 /** 应用入口：状态机 + 手势 + 完成序列编排 */
 
 import './style.css'
+// 衬线字体：Noto Serif SC 900（unicode-range 分包，按需加载；Apple 设备可回落系统宋体）
+import '@fontsource/noto-serif-sc/900.css'
+import inspirationConfig from './inspirations.json'
 import {
   store, todayKey, doneSeries, companionDays,
   setDebugDate, getDebugDate,
   type Habit, type ThemeID,
 } from './store'
-import { ANCHORS, BEHAVIORS, isTooBig, THEMES, THEME_SWATCH } from './theme'
+import { isTooBig, THEMES, THEME_SWATCH } from './theme'
 import { World } from './world'
 import { buildCal } from './calendar'
 import { makeBlank, type BlankHandle } from './blank'
@@ -39,31 +42,82 @@ const ghostCaption = $('ghost-caption')
 let anchorBlank: BlankHandle
 let behaviorBlank: BlankHandle
 
+interface InspirationRecipe {
+  anchor: string
+  behavior: string
+}
+
+const inspirations = (inspirationConfig as unknown[]).filter(
+  (recipe): recipe is InspirationRecipe => {
+    if (!recipe || typeof recipe !== 'object') return false
+    const { anchor, behavior } = recipe as Partial<InspirationRecipe>
+    return typeof anchor === 'string' && anchor.trim().length > 0
+      && typeof behavior === 'string' && behavior.trim().length > 0
+  },
+)
+const fallbackInspiration: InspirationRecipe = { anchor: '刷完牙', behavior: '喝一口水' }
+const inspirationRecipes = inspirations.length ? inspirations : [fallbackInspiration]
+let inspirationIndex = Math.floor(Math.random() * inspirationRecipes.length)
+const initialInspiration = inspirationRecipes[inspirationIndex]
+
 function checkReady() {
-  if (stage === 'onboarding' && anchorBlank.committed && behaviorBlank.committed) {
+  if (stage === 'daily') return
+  if (anchorBlank.committed && behaviorBlank.committed) {
     stage = 'ready'
-    hintText.textContent = '按住任意处，种下它'
+    hintText.textContent = '长按，种下。'
     hint.classList.add('show')
+  } else {
+    stage = 'onboarding'
+    hint.classList.remove('show')
   }
 }
 
 anchorBlank = makeBlank({
   blankEl: $('blank-anchor'), ghostEl: $('ghost-anchor'),
-  pool: ANCHORS,
+  initialText: initialInspiration.anchor,
   isLocked: () => stage === 'daily',
-  onRotate: () => world.morphGhost(),
   onCommit: () => checkReady(),
 })
 behaviorBlank = makeBlank({
   blankEl: $('blank-behavior'), ghostEl: $('ghost-behavior'),
-  pool: BEHAVIORS,
+  initialText: initialInspiration.behavior,
   isLocked: () => stage === 'daily',
-  onRotate: () => world.morphGhost(),
   onCommit: (v) => {
-    nudge.classList.toggle('show', isTooBig(v))
+    nudge.classList.toggle('show', v !== null && isTooBig(v))
     checkReady()
   },
 })
+
+function canRotateInspiration() {
+  return stage === 'onboarding'
+    && !anchorBlank.committed && !behaviorBlank.committed
+    && !anchorBlank.editing && !behaviorBlank.editing
+}
+
+// 锚点和行为来自同一条配置，使用同一个索引、同一段转场，避免随机错配。
+window.setInterval(() => {
+  if (!canRotateInspiration() || inspirationRecipes.length < 2) return
+  const candidates = inspirationRecipes
+    .map((_, index) => index)
+    .filter((index) => index !== inspirationIndex)
+  const nextIndex = candidates[Math.floor(Math.random() * candidates.length)]
+  anchorBlank.setFading(true)
+  behaviorBlank.setFading(true)
+  window.setTimeout(() => {
+    if (!canRotateInspiration()) {
+      anchorBlank.setFading(false)
+      behaviorBlank.setFading(false)
+      return
+    }
+    inspirationIndex = nextIndex
+    const next = inspirationRecipes[inspirationIndex]
+    anchorBlank.setPreview(next.anchor)
+    behaviorBlank.setPreview(next.behavior)
+    anchorBlank.setFading(false)
+    behaviorBlank.setFading(false)
+    world.morphGhost()
+  }, 700)
+}, 3800)
 
 // ================= 初始化：已有习惯直接进日常 =================
 
@@ -97,7 +151,7 @@ function updateHint() {
   if (world.todayDone) {
     hint.classList.remove('show')
   } else {
-    hintText.textContent = '按住任意处，完成今天'
+    hintText.textContent = '长按，走完。'
     hint.classList.add('show')
   }
 }
@@ -149,7 +203,7 @@ let pinchDist = 0
 
 app.addEventListener('pointerdown', (e) => {
   const target = e.target as HTMLElement
-  if (target.closest('.blank') || target.closest('.settings') || target.closest('.settings-ico')) return
+  if (target.closest('.blank') || target.closest('.settings') || target.closest('.settings-ico') || target.closest('.topbar')) return
   pointers.set(e.pointerId, { x: e.clientX, y: e.clientY })
 
   if (pointers.size === 2) {
@@ -252,7 +306,7 @@ function completeToday() {
     buildCal($('cal-grid'), $('month-lbl'), days)
     updateHint()
     // 幕5：雾起字显（450ms 后，让尘光先飞一拍）
-    dayMark.textContent = `同行 · 第 ${companion} 天`
+    dayMark.textContent = `第 ${companion} 天`
     setTimeout(() => {
       shine.classList.add('show')
       setTimeout(() => shine.classList.remove('show'), 3000)
@@ -260,35 +314,9 @@ function completeToday() {
   })
 }
 
-// ================= 设置（竖向滑动唤起） =================
+// ================= 设置（点击齿轮图标唤起） =================
 
 const settings = $('settings')
-
-// 上滑/下滑 ≥80px 且横向偏移小 → 打开设置。与长按充能互斥：滑动会先取消充能
-let swipeStartY = 0
-let swipeStartX = 0
-let swipeTracking = false
-
-app.addEventListener('pointerdown', (e) => {
-  const target = e.target as HTMLElement
-  if (target.closest('.blank') || target.closest('.settings') || target.closest('.settings-ico')) return
-  swipeTracking = true
-  swipeStartX = e.clientX
-  swipeStartY = e.clientY
-})
-app.addEventListener('pointermove', (e) => {
-  if (!swipeTracking) return
-  const dx = e.clientX - swipeStartX
-  const dy = e.clientY - swipeStartY
-  if (Math.abs(dy) > 80 && Math.abs(dy) > Math.abs(dx) * 1.5) {
-    swipeTracking = false
-    charging = false            // 取消充能
-    requestAnimationFrame(decayTick)
-    openSettings()
-  }
-})
-app.addEventListener('pointerup', () => { swipeTracking = false })
-app.addEventListener('pointercancel', () => { swipeTracking = false })
 
 function openSettings() {
   const list = $('theme-list')
@@ -310,9 +338,10 @@ function openSettings() {
     })
     list.appendChild(b)
   }
-  // Debug 日期回显
-  const dbgInput = $<HTMLInputElement>('debug-date')
-  dbgInput.value = getDebugDate() ?? ''
+  // Debug 日期回显（仅开发环境有此元素）
+  if (import.meta.env.DEV) {
+    $<HTMLInputElement>('debug-date').value = getDebugDate() ?? ''
+  }
   settings.classList.add('show')
 }
 
@@ -330,24 +359,29 @@ $('btn-replant').addEventListener('click', () => {
   }
 })
 
-// ================= Debug：覆盖今天日期 =================
+// ================= Debug：覆盖今天日期（仅开发环境显示） =================
 
-$<HTMLInputElement>('debug-date').addEventListener('change', (e) => {
-  const v = (e.target as HTMLInputElement).value
-  setDebugDate(v || null)
-  location.reload()
-})
-$('btn-clear-debug').addEventListener('click', () => {
-  setDebugDate(null)
-  location.reload()
-})
+// 只在 `npm run dev` 时出现；生产构建下整段入口与事件绑定都会被剔除/移除
+if (import.meta.env.DEV) {
+  $<HTMLInputElement>('debug-date').addEventListener('change', (e) => {
+    const v = (e.target as HTMLInputElement).value
+    setDebugDate(v || null)
+    location.reload()
+  })
+  $('btn-clear-debug').addEventListener('click', () => {
+    setDebugDate(null)
+    location.reload()
+  })
 
-// Debug 激活时顶部显示角标
-if (getDebugDate()) {
-  const badge = document.createElement('div')
-  badge.className = 'debug-badge'
-  badge.textContent = `DEBUG · 今天 = ${getDebugDate()}`
-  app.appendChild(badge)
+  // Debug 激活时顶部显示角标
+  if (getDebugDate()) {
+    const badge = document.createElement('div')
+    badge.className = 'debug-badge'
+    badge.textContent = `DEBUG · 今天 = ${getDebugDate()}`
+    app.appendChild(badge)
+  }
+} else {
+  $('debug-section').remove()
 }
 
 // ================= 0 点跨天刷新 =================

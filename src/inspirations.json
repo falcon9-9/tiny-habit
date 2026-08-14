@@ -1,0 +1,58 @@
+[
+  {
+    "anchor": "放下筷子",
+    "behavior": "站起来收碗"
+  },
+  {
+    "anchor": "吃完饭",
+    "behavior": "直接洗碗，顺便站 10 分钟"
+  },
+  {
+    "anchor": "拉开窗帘",
+    "behavior": "看一眼今天的天"
+  },
+  {
+    "anchor": "打开电脑",
+    "behavior": "写下今天最重要的一件事"
+  },
+  {
+    "anchor": "打开工作文档",
+    "behavior": "先写一句不完美的话"
+  },
+  {
+    "anchor": "戴上耳机",
+    "behavior": "把手机翻过去"
+  },
+  {
+    "anchor": "坐到书桌前",
+    "behavior": "读一段文字"
+  },
+  {
+    "anchor": "接好一杯水",
+    "behavior": "先喝一口"
+  },
+  {
+    "anchor": "按下电梯按钮",
+    "behavior": "把肩膀向后绕三圈"
+  },
+  {
+    "anchor": "进门放下钥匙",
+    "behavior": "把鞋摆好"
+  },
+  {
+    "anchor": "洗完手",
+    "behavior": "顺手擦一下水台"
+  },
+  {
+    "anchor": "躺上床",
+    "behavior": "想一件今天还不错的事"
+  },
+  {
+    "anchor": "听完对方说话",
+    "behavior": "停一秒再回答"
+  },
+  {
+    "anchor": "醒来",
+    "behavior": "看看我的小狗在做什么"
+  }
+]

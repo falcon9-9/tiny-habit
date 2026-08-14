@@ -57,6 +57,13 @@ body {
   font-size:10px; font-weight:600; letter-spacing:0.24em;
   color:var(--text-3); margin-bottom:10px; padding-right:4px; opacity:0.75;
 }
+/* 固定 5 行高；仅由脚本定位当前周，不接受手动滚动 */
+.cal .grid-clip {
+  height:108px;               /* 5行: 5×16 + 4×7 */
+  overflow:hidden;
+  padding:0 9px;              /* 容纳椭圆圈左右外扩 */
+  margin:0 -9px;
+}
 .cal .grid {
   display:grid; grid-template-columns:repeat(7,16px); gap:7px 6px;
   justify-content:end; position:relative;
@@ -110,7 +117,7 @@ body {
 .settings-ico:active { transform:scale(0.88) rotate(-15deg); opacity:0.9; }
 .c-line {
   display:block;
-  font-family:"Songti SC","Noto Serif SC","STSong",serif;
+  font-family:"Noto Serif SC","Songti SC","STSong",serif;
   font-size:42px; font-weight:900; color:var(--text);
   letter-spacing:0.01em; line-height:1.4;
   margin:6px 0 22px;
@@ -157,7 +164,7 @@ body {
 canvas#land, canvas#veil {
   position:absolute; inset:0; width:100%; height:100%; display:block;
 }
-canvas#land { z-index:1; }
+canvas#land { z-index:1; pointer-events:none; }
 canvas#veil { z-index:3; pointer-events:none; }
 
 .press-hint {
@@ -189,7 +196,7 @@ canvas#veil { z-index:3; pointer-events:none; }
 }
 .shine.show { opacity:1; transition:opacity 1.1s ease; }
 .shine .word {
-  font-family:"Songti SC","Noto Serif SC",serif;
+  font-family:"Noto Serif SC","Songti SC",serif;
   font-size:56px; font-weight:900; letter-spacing:0.06em; color:var(--text);
   opacity:0; transform:translateY(18px) scale(0.92); filter:blur(6px);
   transition:opacity 0.8s ease 0.45s,

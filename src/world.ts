@@ -237,21 +237,21 @@ export class World {
     }
   }
 
-  /** 平移（dx 像素）；只允许向过去（offsetX ≤ 0），且最早一天不越过屏幕左缘内侧 */
+  /** 平移（dx 像素）；offsetX ≥ 0 = 向过去回看，0 = 今天贴右侧 */
   pan(dx: number) {
-    const min = -Math.max(0, (DAYS - 1) * this.dayW - (this.W - 100))
-    this.offsetX = Math.min(0, Math.max(min, this.offsetX + dx))
+    const max = Math.max(0, (DAYS - 1) * this.dayW - (this.W - 100))
+    this.offsetX = Math.max(0, Math.min(max, this.offsetX + dx))
   }
 
-  /** 缩放（factor 相对倍数，cx 为缩放锚点 x 坐标） */
+  /** 缩放（factor 相对倍数，cx 为缩放锚点 x 坐标）：锚点下的日期保持不动 */
   zoom(factor: number, cx: number) {
     const old = this.dayW
     this.dayW = Math.min(64, Math.max(12, this.dayW * factor))
-    // 以 cx 为锚：保持锚点下的日期不动
-    const anchor = this.W - 64 + this.offsetX
-    this.offsetX += (cx - anchor) * (1 - this.dayW / old) * -1
-    const min = -Math.max(0, (DAYS - 1) * this.dayW - (this.W - 100))
-    this.offsetX = Math.min(0, Math.max(min, this.offsetX))
+    const k = this.dayW / old
+    // x_i = W-64-(D-1-i)*dayW+offsetX；保持 cx 处日期不动的解：
+    this.offsetX = k * this.offsetX + (this.W - 64 - cx) * (k - 1)
+    const max = Math.max(0, (DAYS - 1) * this.dayW - (this.W - 100))
+    this.offsetX = Math.max(0, Math.min(max, this.offsetX))
   }
 
   /** 回到"今天在右侧"的默认视图 */
@@ -411,14 +411,14 @@ export class World {
           ctx.strokeStyle = accent; ctx.globalAlpha = 0.18; ctx.lineWidth = 1.5; ctx.stroke()
           ctx.globalAlpha = 1
         }
-        // "同行 N 天" 写进世界
+        // "第 N 天" 写进世界
         if (this.plantK > 0.98) {
           ctx.font = '600 13px -apple-system, "PingFang SC", sans-serif'
           ctx.textAlign = 'center'
           ctx.fillStyle = cssVar('--accent-deep')
           ctx.globalAlpha = 0.9
           ctx.fillText(
-            this.todayDone ? `同行 ${this.companion} 天` : '今天',
+            this.todayDone ? `第 ${this.companion} 天` : '今天',
             last.x, last.y - 30,
           )
           ctx.globalAlpha = 1

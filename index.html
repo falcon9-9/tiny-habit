@@ -18,13 +18,15 @@
   <div class="topbar" id="topbar">
     <div class="cal">
       <div class="month-lbl" id="month-lbl"></div>
-      <div class="grid" id="cal-grid"></div>
+      <div class="grid-clip">
+        <div class="grid" id="cal-grid"></div>
+      </div>
     </div>
   </div>
 
   <!-- 天空：引导语 + 填空/配方 -->
   <div class="sky" id="sky">
-    <div class="kicker" id="kicker">把新习惯，挂在一件你已有的日常之后。</div>
+    <div class="kicker" id="kicker">把新习惯，放在已有日常之后。</div>
 
     <span class="p-word">在我
       <button class="settings-ico" id="btn-settings" aria-label="设置">
@@ -49,17 +51,17 @@
   <canvas id="land"></canvas>
   <canvas id="veil"></canvas>
 
-  <div class="ghost-caption" id="ghost-caption">这里，将长出你的路</div>
+  <div class="ghost-caption" id="ghost-caption">行远自迩。</div>
 
   <div class="press-hint" id="hint">
-    <span class="ring"></span><span id="hint-text">按住任意处，种下它</span>
+    <span class="ring"></span><span id="hint-text">长按，种下。</span>
   </div>
 
   <!-- 庆祝 -->
   <div class="shine" id="shine">
-    <div class="word">漂亮</div>
+    <div class="word">到了。</div>
     <div class="rule"></div>
-    <div class="sub">走过的路，把光送到了今天</div>
+    <div class="sub">不积跬步，无以至千里。</div>
     <div class="day-mark" id="day-mark"></div>
   </div>
 
@@ -70,10 +72,12 @@
       <div class="themes" id="theme-list"></div>
       <div class="settings-title" style="margin-top:28px">习惯</div>
       <button class="danger-btn" id="btn-replant">重新种下（清除当前习惯与记录）</button>
-      <div class="settings-title" style="margin-top:28px">Debug</div>
-      <div class="debug-row">
-        <input type="date" id="debug-date" class="debug-input">
-        <button class="debug-clear" id="btn-clear-debug">还原真实日期</button>
+      <div id="debug-section">
+        <div class="settings-title" style="margin-top:28px">Debug</div>
+        <div class="debug-row">
+          <input type="date" id="debug-date" class="debug-input">
+          <button class="debug-clear" id="btn-clear-debug">还原真实日期</button>
+        </div>
       </div>
       <button class="close-btn" id="btn-close-settings">关闭</button>
     </div>
